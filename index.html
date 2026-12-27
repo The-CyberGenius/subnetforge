@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SubnetForge — Bittensor Dev Studio</title>
+<meta name="description" content="Analyse a Bittensor metagraph, model miner/validator economics, simulate emissions and generate miner/validator scaffolds — in your browser.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top"><span class="logo">τ</span> SubnetForge</a>
+  <nav>
+    <a href="#analyzer">Metagraph</a><a href="#calculator">Economics</a>
+    <a href="#scaffold">Scaffold</a><a href="#simulator">Simulator</a>
+  </nav>
+  <button class="btn ghost" id="exportBtn">Export report</button>
+</header>
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">BITTENSOR · DEV TOOLS</p>
+    <h1>Build on Bittensor.<br><span>Without the guesswork.</span></h1>
+    <p class="lede">One studio for subnet builders: analyse a metagraph's health and concentration, model miner &amp; validator economics before you spend TAO, simulate emission allocation, and generate a working miner/validator scaffold in seconds.</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="#analyzer">Analyse a metagraph →</a>
+      <a class="btn" href="#scaffold">Generate scaffold</a>
+    </div>
+    <div class="stats">
+      <div><strong>4</strong><span>dev tools in one page</span></div>
+      <div><strong>100%</strong><span>in-browser, no upload</span></div>
+      <div><strong>0</strong><span>API keys needed</span></div>
+      <div><strong>MIT</strong><span>open-source friendly</span></div>
+    </div>
+    <p class="honest">Honest by design: sample data is labelled SAMPLE, every assumption is an editable input, and generated code marks the exact SDK lines to verify against your installed <code>bittensor</code> version. No fake live prices, no fake chain data.</p>
+  </section>
+
+  <section id="analyzer" class="panel">
+    <div class="panel-head"><span class="num">01</span><div>
+      <h2>Metagraph Analyzer</h2>
+      <p>Paste a metagraph export (JSON array or CSV with <code>uid, stake, incentive, trust, emission</code>) — or load the sample — and get concentration, fairness and health in one view.</p>
+    </div></div>
+    <div class="grid2">
+      <div>
+        <label>Metagraph data</label>
+        <textarea id="metaInput" rows="9" spellcheck="false" placeholder='[{"uid":0,"stake":1200,"incentive":0.08,"trust":0.9,"emission":42}]'></textarea>
+        <div class="row">
+          <button class="btn primary" id="analyzeBtn">Analyse</button>
+          <button class="btn" id="sampleBtn">Load SAMPLE subnet (32 neurons)</button>
+          <label class="btn file">Import file<input type="file" id="metaFile" accept=".json,.csv,.txt" hidden></label>
+        </div>
+        <p class="hint" id="metaStatus">Tip: export neurons to JSON from Python, then paste here. Nothing leaves your browser.</p>
+      </div>
+      <div>
+        <div class="kpis">
+          <div class="kpi"><span>Health score</span><strong id="kHealth">—</strong><small id="kGrade">run an analysis</small></div>
+          <div class="kpi"><span>Neurons</span><strong id="kNeurons">—</strong><small>UIDs analysed</small></div>
+          <div class="kpi"><span>Top-10 stake</span><strong id="kTop10">—</strong><small>concentration risk</small></div>
+          <div class="kpi"><span>Stake Gini</span><strong id="kGini">—</strong><small>0 = equal · 1 = one whale</small></div>
+          <div class="kpi"><span>Avg trust</span><strong id="kTrust">—</strong><small>validator consensus</small></div>
+          <div class="kpi"><span>Total emission</span><strong id="kEmission">—</strong><small>per tempo, as supplied</small></div>
+        </div>
+        <canvas id="chart" width="640" height="220" aria-label="Top neurons by incentive chart"></canvas>
+        <p class="hint" id="verdict"></p>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="topTable"><thead><tr><th>UID</th><th>Stake (τ)</th><th>Incentive</th><th>Trust</th><th>Emission</th><th>Stake share</th></tr></thead><tbody><tr><td colspan="6" class="empty">No analysis yet — load the sample to see it work.</td></tr></tbody></table></div>
+  </section>
+
+  <section id="calculator" class="panel">
+    <div class="panel-head"><span class="num">02</span><div>
+      <h2>Miner / Validator Economics</h2>
+      <p>Before you register a UID or buy stake: what does it earn, what does it cost, and when does it break even? Every number is your assumption — change it.</p>
+    </div></div>
+    <div class="grid2">
+      <div class="form">
+        <label>Role</label>
+        <select id="role"><option value="miner">Miner</option><option value="validator">Validator</option><option value="staker">Staker (dTAO)</option></select>
+        <label>TAO price (USD)</label><input type="number" id="taoPrice" value="300" min="0" step="any">
+        <label>Your stake / registration capital (τ)</label><input type="number" id="stake" value="10" min="0" step="any">
+        <label>Expected share of subnet emission (%)</label><input type="number" id="share" value="1.5" min="0" step="any">
+        <label>Subnet daily emission (τ/day, assumption)</label><input type="number" id="dailyEmission" value="180" min="0" step="any">
+        <label>Validator take / delegation fee (%)</label><input type="number" id="take" value="18" min="0" max="100" step="any">
+        <label>Running cost (USD/day — GPU, server, API)</label><input type="number" id="cost" value="12" min="0" step="any">
+        <button class="btn primary" id="calcBtn">Calculate</button>
+      </div>
+      <div>
+        <div class="kpis">
+          <div class="kpi"><span>Gross / day</span><strong id="cDay">—</strong><small id="cDayTao"></small></div>
+          <div class="kpi"><span>Net / month</span><strong id="cMonth">—</strong><small>after running cost</small></div>
+          <div class="kpi"><span>Net / year</span><strong id="cYear">—</strong><small>if assumptions hold</small></div>
+          <div class="kpi"><span>Break-even</span><strong id="cBreak">—</strong><small>on capital at risk</small></div>
+          <div class="kpi"><span>ROI / year</span><strong id="cRoi">—</strong><small>net ÷ capital</small></div>
+          <div class="kpi"><span>Verdict</span><strong id="cVerdict">—</strong><small id="cVerdictSub"></small></div>
+        </div>
+        <h3>Sensitivity — TAO price moves</h3>
+        <div class="tablewrap"><table id="sensTable"><thead><tr><th>TAO price</th><th>Net / month</th><th>Break-even</th></tr></thead><tbody></tbody></table></div>
+        <p class="hint">Emission share is the hardest number to earn: it depends on incentive/trust rank, immunity and deregistration risk. Model a pessimistic share first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="scaffold" class="panel">
+    <div class="panel-head"><span class="num">03</span><div>
+      <h2>Scaffold Generator</h2>
+      <p>Pick a subnet archetype, get a miner + validator + protocol starter you can run and extend — scoring stubbed where your idea lives.</p>
+    </div></div>
+    <div class="grid2">
+      <div class="form">
+        <label>Project name</label><input type="text" id="projName" value="my-subnet">
+        <label>Subnet archetype</label>
+        <select id="archetype">
+          <option value="text">Text / LLM inference</option>
+          <option value="image">Image generation</option>
+          <option value="data">Data / scraping</option>
+          <option value="prediction">Prediction / signals</option>
+          <option value="compute">Compute / storage</option>
+        </select>
+        <label>NetUID</label><input type="number" id="netuid" value="1" min="0">
+        <label>Axon port</label><input type="number" id="port" value="8091" min="1024" max="65535">
+        <label>Network</label>
+        <select id="network"><option value="test">test (recommended first)</option><option value="finney">finney (mainnet)</option><option value="local">local</option></select>
+        <button class="btn primary" id="genBtn">Generate scaffold</button>
+        <div class="row" id="dlRow"></div>
+      </div>
+      <div>
+        <div class="tabs" id="fileTabs"></div>
+        <pre class="code" id="codePreview">Press Generate scaffold — miner.py, validator.py, protocol.py, requirements.txt and README.md appear here, ready to copy or download.</pre>
+        <div class="row"><button class="btn" id="copyCode">Copy current file</button><span class="hint" id="copyStatus"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulator" class="panel">
+    <div class="panel-head"><span class="num">04</span><div>
+      <h2>Emission Allocation Simulator</h2>
+      <p>dTAO made every subnet compete for stake. Drag the allocation, see how a fixed daily emission splits — and what a 1% earner in each archetype would make.</p>
+    </div></div>
+    <div class="grid2">
+      <div class="form">
+        <label>Total daily emission (τ/day, editable assumption)</label>
+        <input type="number" id="simTotal" value="3600" min="0" step="any">
+        <div id="sliders"></div>
+        <p class="hint">Allocations auto-normalise to 100%. Archetypes are illustrative, not named live subnets.</p>
+      </div>
+      <div>
+        <canvas id="simChart" width="640" height="240" aria-label="Emission allocation chart"></canvas>
+        <div class="tablewrap"><table id="simTable"><thead><tr><th>Archetype</th><th>Share</th><th>τ/day</th><th>1% earner τ/day</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel checklist">
+    <h2>Pre-launch checklist</h2>
+    <ul>
+      <li>☐ Run on <strong>testnet</strong> first — register, mine, validate, set weights, watch incentive move.</li>
+      <li>☐ Model economics with a <strong>pessimistic</strong> emission share, not the leaderboard share.</li>
+      <li>☐ Check metagraph concentration — if top-10 stake dominates, deregistration risk is real.</li>
+      <li>☐ Write validator scoring before the miner: the incentive mechanism <em>is</em> the product.</li>
+      <li>☐ Pin your <code>bittensor</code> SDK version and re-verify generated API calls against it.</li>
+      <li>☐ Never commit wallet mnemonics/keys. Use btcli wallets + environment variables.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p><strong>SubnetForge</strong> — Bittensor Dev Studio · Bittensor Global Hackathon, Dev Tools track</p>
+  <p>Contact: <a href="mailto:sshivaprajapat@gmail.com">sshivaprajapat@gmail.com</a> · GitHub: The-CyberGenius · Not affiliated with the OpenTensor Foundation. Sample/assumption data is labelled; verify live chain state with btcli / a block explorer before spending TAO.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
